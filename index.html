@@ -361,6 +361,7 @@ function fmtQty(q, unit){
   var u = unit;
   if (q > 1 && PLURAL[unit]) u = PLURAL[unit];
   if (unit === 'جرام' && q >= 1000) return fmtNum(q / 1000) + ' كيلو';
+  if (unit === 'كيلو' && q < 1) return fmtNum(q * 1000) + ' جرام';
   return fmtNum(q) + ' ' + u;
 }
 
