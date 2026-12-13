@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<title>خطة وجبات الأسبوع</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5ef; --card:#ffffff; --ink:#1b2422; --muted:#6b7570;
+  --green:#0f5132; --green2:#1b7a4b; --soft:#eef7f1; --amber:#a8621a;
+  --line:#e4e0d5; --line2:#cfcabc;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-size:17px; line-height:1.55;
+  font-family:"Cairo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+h1,h2,h3{margin:0; line-height:1.3}
+header.top{padding:18px 16px 8px; max-width:640px; margin:0 auto}
+header.top h1{font-size:22px}
+header.top p{margin:6px 0 0; color:var(--muted); font-size:14px}
+main{padding:0 12px 120px; max-width:640px; margin:0 auto}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px}
+.sec{margin-top:18px}
+.sec-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:0 4px 8px}
+.sec-head h2{font-size:17px}
+.sec-head .hint{color:var(--muted); font-size:13px}
+.weekbar{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 4px 0}
+.weekbar .range{font-size:13px; color:var(--muted)}
+.weekbar button{background:none; border:0; color:var(--green2); font:inherit; font-size:13px; padding:6px; min-height:44px}
+.day{display:flex; flex-direction:column; gap:8px; padding:10px 12px; margin-bottom:10px}
+.day-top{display:flex; align-items:baseline; justify-content:space-between}
+.day-name{font-weight:700}
+.day-date{font-size:13px; color:var(--muted)}
+.meal{display:flex; align-items:stretch; gap:8px}
+.meal-lbl{width:42px; flex:none; font-size:13px; color:var(--muted); align-self:center}
+.slot{
+  flex:1; min-height:52px; border-radius:12px; border:1px dashed var(--line2);
+  background:#fbfaf6; color:var(--muted); font:inherit; font-size:16px;
+  padding:10px 12px; text-align:start; display:flex; align-items:center; gap:8px;
+  -webkit-tap-highlight-color:transparent;
+}
+.slot:active{transform:scale(.995)}
+.slot.filled{border-style:solid; border-color:var(--green2); background:var(--soft); color:var(--ink); font-weight:600}
+.slot .plus{font-size:18px; color:var(--green2); font-weight:700}
+.cta{position:sticky; bottom:0; padding:10px 12px 14px; background:linear-gradient(to top, var(--bg) 65%, rgba(247,245,239,0)); max-width:640px; margin:0 auto}
+.big{
+  width:100%; min-height:58px; border:0; border-radius:16px; background:var(--green);
+  color:#fff; font-size:19px; font-weight:700; font-family:inherit;
+}
+.big:disabled{background:#9aa8a1}
+.big:active{background:var(--green2)}
+.list-top{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line)}
+.list-top .count{font-size:13px; color:var(--muted)}
+.aisle{padding:4px 0 2px}
+.aisle h3{font-size:14px; color:var(--amber); padding:10px 14px 2px; font-weight:700}
+.row{display:flex; align-items:center; gap:12px; padding:11px 14px; border-top:1px solid #f1eee6}
+.row:first-of-type{border-top:0}
+.row label{flex:1; display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer}
+.row input[type=checkbox]{width:26px; height:26px; flex:none; accent-color:var(--green2); margin:0}
+.row .nm{flex:1}
+.row.done .nm{text-decoration:line-through; color:var(--muted)}
+.qty{color:var(--green); font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
+.qty.sub{color:var(--muted); font-weight:400}
+.empty{padding:18px 14px; color:var(--muted); font-size:15px}
+.mini{min-height:46px; border-radius:12px; border:1px solid var(--line2); background:#fff; font:inherit; font-size:15px; padding:0 14px; color:var(--ink)}
+.mini.primary{background:var(--green2); border-color:var(--green2); color:#fff; font-weight:700}
+.btnrow{display:flex; flex-wrap:wrap; gap:8px; padding:12px 14px}
+.dishlist{padding:0}
+.dishitem{display:flex; align-items:center; gap:10px; padding:12px 14px; border-top:1px solid #f1eee6}
+.dishitem:first-child{border-top:0}
+.dishitem .nm{flex:1; font-weight:600}
+.dishitem .sub{display:block; font-weight:400; font-size:13px; color:var(--muted)}
+.tag{font-size:12px; background:var(--soft); color:var(--green); border-radius:8px; padding:2px 8px}
+.overlay{position:fixed; inset:0; background:rgba(12,20,16,.42); display:flex; align-items:flex-end; justify-content:center; z-index:50}
+.sheet{width:100%; max-width:640px; max-height:90vh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden}
+.sheet-head{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--line)}
+.sheet-head strong{font-size:17px}
+.sheet-head button{background:none; border:0; font:inherit; font-size:15px; color:var(--muted); min-height:44px; padding:0 6px}
+.sheet-body{overflow:auto; padding:10px 12px 24px; -webkit-overflow-scrolling:touch}
+.pick{width:100%; text-align:start; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:8px; font:inherit; font-size:17px; color:var(--ink)}
+.pick:active{background:var(--soft)}
+.pick.clear{color:var(--amber); border-style:dashed}
+input[type=text], input[type=number], select{
+  font:inherit; font-size:17px; min-height:48px; padding:10px 12px; border-radius:12px;
+  border:1px solid var(--line2); background:#fff; color:var(--ink); width:100%;
+}
+.search{margin-bottom:10px}
+.field{margin-bottom:12px}
+.field label{display:block; font-size:13px; color:var(--muted); margin-bottom:4px}
+.irow{display:flex; gap:6px; align-items:center; margin-bottom:8px}
+.irow input[type=text]{flex:2 1 90px; min-width:0}
+.irow input[type=number]{flex:0 0 74px; min-width:0; text-align:center}
+.irow select{flex:1 1 80px; min-width:0; font-size:15px; padding:8px}
+.irow .del{flex:none; width:40px; min-height:44px; border:0; background:#fff; color:#b23b2e; font-size:20px; border-radius:10px}
+.note{font-size:13px; color:var(--muted); padding:2px 4px 8px}
+details.settings summary{padding:14px; font-weight:600; cursor:pointer; list-style:none}
+details.settings summary::-webkit-details-marker{display:none}
+details.settings .in{padding:0 14px 14px}
+.toast{
+  position:fixed; inset-inline:0; bottom:90px; display:flex; justify-content:center; pointer-events:none; z-index:60;
+}
+.toast span{background:#1b2422; color:#fff; padding:10px 18px; border-radius:999px; font-size:15px}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>خطة وجبات الأسبوع</h1>
+  <p>اختار أكل البيت لكل يوم، وخد ليستة واحدة للسوق.</p>
+</header>
+
+<main>
+  <section class="sec" id="weekSec">
+    <div class="sec-head">
+      <h2>الأسبوع</h2>
+      <span class="hint" id="weekHint"></span>
+    </div>
+    <div class="weekbar">
+      <span class="range" id="weekRange"></span>
+      <button type="button" id="newWeekBtn">ابدأ أسبوع جديد</button>
+    </div>
+    <div id="days"></div>
+  </section>
+
+  <div class="cta">
+    <button class="big" id="buildBtn" type="button">اعمل ليستة السوق</button>
+  </div>
+
+  <section class="sec" id="listSec" hidden>
+    <div class="sec-head">
+      <h2>ليستة السوق</h2>
+      <span class="hint" id="listHint"></span>
+    </div>
+    <div class="card">
+      <div class="list-top">
+        <span class="count" id="listCount"></span>
+        <button class="mini" type="button" id="copyBtn">انسخ الليستة</button>
+      </div>
+      <div id="listBody"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <h2>الأكلات</h2>
+      <span class="hint">٢٥ أكلة جاهزة + اللي تضيفه</span>
+    </div>
+    <div class="card dishlist" id="dishList"></div>
+    <div class="btnrow">
+      <button class="mini primary" type="button" id="addDishBtn">أضيف أكلة من عندي</button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <details class="card settings">
+      <summary>حفظ ونقل البيانات</summary>
+      <div class="in">
+        <p class="note">البيانات كلها متخزنة على الجهاز ده بس. لو غيّرت تليفون، نزّل نسخة وارجعها هناك.</p>
+        <div class="btnrow" style="padding:0">
+          <button class="mini" type="button" id="exportBtn">نزّل نسخة</button>
+          <button class="mini" type="button" id="importBtn">رجّع نسخة</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <strong id="sheetTitle"></strong>
+      <button type="button" id="sheetClose">إلغاء</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastText"></span></div>
+
+<script>
+// __PURE_START__
+var AISLES = ['خضار وفاكهة', 'لحوم ودواجن', 'ألبان', 'بقالة', 'توابل'];
+
+// المكوّنات: الوحدة والقسم ثابتين لكل مكوّن عشان الجمع يبقى مظبوط
+var ING = {
+  'بصل':            {u:'حبة', a:'خضار وفاكهة'},
+  'طماطم':          {u:'كيلو', a:'خضار وفاكهة'},
+  'بطاطس':          {u:'كيلو', a:'خضار وفاكهة'},
+  'باذنجان':        {u:'كيلو', a:'خضار وفاكهة'},
+  'بامية':          {u:'جرام', a:'خضار وفاكهة'},
+  'ملوخية مفرومة':  {u:'جرام', a:'خضار وفاكهة'},
+  'ورق عنب':        {u:'جرام', a:'خضار وفاكهة'},
+  'جزر':            {u:'حبة', a:'خضار وفاكهة'},
+  'كوسة':           {u:'حبة', a:'خضار وفاكهة'},
+  'خيار':           {u:'حبة', a:'خضار وفاكهة'},
+  'فلفل رومي':      {u:'حبة', a:'خضار وفاكهة'},
+  'ليمون':          {u:'حبة', a:'خضار وفاكهة'},
+  'بقدونس':         {u:'حزمة', a:'خضار وفاكهة'},
+  'شبت':            {u:'حزمة', a:'خضار وفاكهة'},
+  'كزبرة خضرا':     {u:'حزمة', a:'خضار وفاكهة'},
+  'توم':            {u:'رأس', a:'خضار وفاكهة'},
+
+  'لحمة مفرومة':    {u:'كيلو', a:'لحوم ودواجن'},
+  'لحمة قطع':       {u:'كيلو', a:'لحوم ودواجن'},
+  'كبدة':           {u:'كيلو', a:'لحوم ودواجن'},
+  'فرخة':           {u:'فرخة', a:'لحوم ودواجن'},
+  'سمك بلطي':       {u:'كيلو', a:'لحوم ودواجن'},
+  'صدور فراخ':      {u:'كيلو', a:'لحوم ودواجن'},
+
+  'لبن':            {u:'لتر', a:'ألبان'},
+  'زبادي':          {u:'علبة', a:'ألبان'},
+  'جبنة موتزاريلا': {u:'جرام', a:'ألبان'},
+  'بيضة':           {u:'بيضة', a:'ألبان'},
+
+  'رز مصري':        {u:'كيلو', a:'بقالة'},
+  'مكرونة':         {u:'كيلو', a:'بقالة'},
+  'مكرونة صغيرة':   {u:'كيلو', a:'بقالة'},
+  'لسان عصفور':     {u:'كيلو', a:'بقالة'},
+  'شعرية':          {u:'جرام', a:'بقالة'},
+  'عدس أسود':       {u:'كيلو', a:'بقالة'},
+  'عدس أصفر':       {u:'كيلو', a:'بقالة'},
+  'فول':            {u:'كيلو', a:'بقالة'},
+  'فول مدشوش':      {u:'كيلو', a:'بقالة'},
+  'حمص':            {u:'جرام', a:'بقالة'},
+  'دقيق':           {u:'كوب', a:'بقالة'},
+  'بقسماط':         {u:'ملعقة كبيرة', a:'بقالة'},
+  'صلصة طماطم':     {u:'ملعقة كبيرة', a:'بقالة'},
+  'زيت':            {u:'كوب', a:'بقالة'},
+  'سمنة':           {u:'ملعقة كبيرة', a:'بقالة'},
+  'مكعب مرقة':      {u:'مكعب', a:'بقالة'},
+  'خل':             {u:'ملعقة كبيرة', a:'بقالة'},
+  'سمسم':           {u:'ملعقة كبيرة', a:'بقالة'},
+
+  'ملح':            {u:'ملعقة صغيرة', a:'توابل'},
+  'فلفل أسود':      {u:'ملعقة صغيرة', a:'توابل'},
+  'كمون':           {u:'ملعقة صغيرة', a:'توابل'},
+  'كزبرة ناشفة':    {u:'ملعقة صغيرة', a:'توابل'},
+  'شطة':            {u:'ملعقة صغيرة', a:'توابل'},
+  'بابريكا':        {u:'ملعقة صغيرة', a:'توابل'},
+  'سبع بهارات':     {u:'ملعقة صغيرة', a:'توابل'},
+  'ورق لورا':       {u:'ورقة', a:'توابل'}
+};
+
+// كل أكلة: مكوّناتها لأسرة من ٤ أفراد
+var DISHES = [
+  {id:'kofta', n:'كفتة', i:[['لحمة مفرومة',1],['بصل',2],['بقدونس',1],['بيضة',1],['بقسماط',4],['ملح',1],['فلفل أسود',1],['سبع بهارات',1],['كمون',1]]},
+  {id:'molokhia', n:'ملوخية', i:[['ملوخية مفرومة',500],['فرخة',1],['توم',1],['كزبرة ناشفة',1],['سمنة',2],['ملح',1]]},
+  {id:'bamia', n:'بامية باللحمة', i:[['بامية',500],['لحمة قطع',0.5],['بصل',1],['توم',1],['صلصة طماطم',2],['ملح',1],['فلفل أسود',1]]},
+  {id:'mesaka', n:'مسقعة', i:[['باذنجان',1],['طماطم',0.5],['بصل',1],['لحمة مفرومة',0.5],['صلصة طماطم',2],['زيت',1],['ملح',1],['فلفل أسود',1]]},
+  {id:'moammar', n:'رز معمر', i:[['رز مصري',0.5],['لبن',1],['سمنة',3],['مكعب مرقة',1],['ملح',1],['فلفل أسود',1]]},
+  {id:'shakshuka', n:'شكشوكة', i:[['بيضة',6],['طماطم',0.5],['بصل',1],['فلفل رومي',2],['زيت',0.25],['كمون',1],['ملح',1],['شطة',0.5]]},
+  {id:'samak', n:'سمك مقلي', i:[['سمك بلطي',1],['ليمون',3],['توم',1],['دقيق',0.5],['زيت',1],['كمون',1],['كزبرة ناشفة',1],['ملح',1]]},
+  {id:'ferakh', n:'فراخ بالفرن', i:[['فرخة',1],['بصل',1],['ليمون',1],['توم',1],['زبادي',1],['زيت',0.25],['بابريكا',1],['فلفل أسود',1],['ملح',1]]},
+  {id:'kebda', n:'كبدة إسكندراني', i:[['كبدة',0.5],['فلفل رومي',3],['توم',1],['ليمون',2],['دقيق',0.25],['زيت',0.25],['كمون',1],['شطة',1],['ملح',1]]},
+  {id:'foul', n:'فول مدمس', i:[['فول',0.5],['ليمون',1],['زيت',0.25],['كمون',1],['ملح',1],['شطة',0.5]]},
+  {id:'taameya', n:'طعمية', i:[['فول مدشوش',0.5],['بقدونس',2],['كزبرة خضرا',1],['بصل',2],['توم',1],['سمسم',2],['زيت',1],['كمون',1],['كزبرة ناشفة',1],['ملح',1]]},
+  {id:'mahshi', n:'محشي ورق عنب', i:[['رز مصري',0.5],['ورق عنب',500],['بقدونس',2],['شبت',1],['كزبرة خضرا',1],['طماطم',0.5],['بصل',2],['زيت',1],['صلصة طماطم',3],['ليمون',2],['ملح',1],['فلفل أسود',1],['كمون',1],['شطة',1]]},
+  {id:'lesan', n:'لسان عصفور', i:[['لسان عصفور',0.5],['مكعب مرقة',2],['سمنة',2],['بصل',1],['ملح',1],['فلفل أسود',1]]},
+  {id:'batates', n:'بطاطس بالفرن', i:[['بطاطس',1],['زيت',0.25],['توم',1],['بابريكا',1],['ملح',1],['فلفل أسود',1]]},
+  {id:'koshary', n:'كشري', i:[['رز مصري',0.5],['مكرونة صغيرة',0.5],['عدس أسود',0.5],['حمص',250],['بصل',3],['صلصة طماطم',4],['زيت',1],['كمون',2],['شطة',1],['ملح',1]]},
+  {id:'bashamel', n:'مكرونة بالبشاميل', i:[['مكرونة',0.5],['لحمة مفرومة',0.5],['لبن',1],['دقيق',0.5],['سمنة',4],['جبنة موتزاريلا',100],['بصل',1],['ملح',1],['فلفل أسود',1]]},
+  {id:'siniya', n:'صينية بطاطس باللحمة', i:[['لحمة قطع',0.5],['بطاطس',1],['طماطم',0.5],['بصل',2],['صلصة طماطم',2],['زيت',0.25],['ورق لورا',2],['ملح',1],['فلفل أسود',1]]},
+  {id:'shorbetAds', n:'شوربة عدس', i:[['عدس أصفر',0.5],['بصل',1],['جزر',2],['ليمون',1],['زيت',0.25],['كمون',1],['ملح',1]]},
+  {id:'baftik', n:'بفتيك', i:[['لحمة قطع',0.5],['بيضة',2],['بقسماط',4],['دقيق',0.25],['زيت',0.5],['ملح',1],['فلفل أسود',1]]},
+  {id:'shawerma', n:'شاورما فراخ بيتي', i:[['صدور فراخ',0.5],['زبادي',1],['ليمون',2],['توم',1],['خل',2],['كمون',1],['بابريكا',1],['فلفل أسود',1],['ملح',1]]},
+  {id:'salata', n:'سلطة بلدي', i:[['خيار',3],['طماطم',0.5],['بصل',1],['بقدونس',1],['ليمون',1],['زيت',0.25],['ملح',1],['كمون',0.5]]},
+  {id:'rozSheariya', n:'رز بالشعرية', i:[['رز مصري',0.5],['شعرية',100],['سمنة',2],['ملح',1]]},
+  {id:'banieh', n:'بانيه', i:[['صدور فراخ',0.5],['بيضة',2],['بقسماط',4],['دقيق',0.25],['زيت',0.5],['ملح',1],['فلفل أسود',1]]},
+  {id:'makarona', n:'مكرونة بالصلصة', i:[['مكرونة',0.5],['طماطم',0.5],['بصل',1],['صلصة طماطم',2],['زيت',0.25],['ملح',1]]},
+  {id:'shorbetKhodar', n:'شوربة خضار', i:[['جزر',2],['كوسة',2],['بطاطس',0.5],['بصل',1],['ملح',1],['فلفل أسود',1]]}
+];
+
+var DAYS = [
+  {k:'sat', n:'السبت'}, {k:'sun', n:'الأحد'}, {k:'mon', n:'الاتنين'},
+  {k:'tue', n:'التلات'}, {k:'wed', n:'الأربع'}, {k:'thu', n:'الخميس'}, {k:'fri', n:'الجمعة'}
+];
+
+var FRAC = {0.25:'¼', 0.5:'½', 0.75:'¾'};
+var PLURAL = {
+  'بيضة':'بيضات', 'كوب':'أكواب', 'فرخة':'فراخ', 'ملعقة كبيرة':'ملاعق كبيرة',
+  'ملعقة صغيرة':'ملاعق صغيرة', 'حزمة':'حزم', 'علبة':'علب', 'مكعب':'مكعبات'
+};
+
+function fmtNum(q){
+  var whole = Math.floor(q + 1e-9);
+  var frac = Math.round((q - whole) * 100) / 100;
+  if (Math.abs(frac - 1) < 1e-9) { whole += 1; frac = 0; }
+  if (frac === 0) return String(whole);
+  var sym = FRAC[frac];
+  if (!sym) return String(Math.round(q * 100) / 100);
+  return (whole ? String(whole) : '') + sym;
+}
+function fmtQty(q, unit){
+  var u = unit;
+  if (q > 1 && PLURAL[unit]) u = PLURAL[unit];
+  if (unit === 'جرام' && q >= 1000) return fmtNum(q / 1000) + ' كيلو';
+  return fmtNum(q) + ' ' + u;
+}
+
+// يحوّل مكوّنات أي أكلة لصيغة موحّدة {n,q,u,a}
+function ingOf(dish, edits){
+  var out = [];
+  var ex = (edits && edits[dish.id]) || {};
+  (dish.i || []).forEach(function(row){
+    var n = row[0], q = row[1];
+    if (Object.prototype.hasOwnProperty.call(ex, n)) q = ex[n];
+    var meta = ING[n] || {};
+    out.push({
+      n: n, q: Number(q) || 0,
+      u: row[2] || meta.u || 'حبة',
+      a: row[3] || meta.a || 'بقالة'
+    });
+  });
+  return out;
+}
+
+function allDishes(custom){
+  return DISHES.concat(custom || []);
+}
+
+// يجمع كل مكوّنات الأسبوع في صف واحد لكل صنف
+function buildList(week, custom, edits){
+  var dishes = allDishes(custom);
+  var byId = {};
+  dishes.forEach(function(d){ byId[d.id] = d; });
+  var map = {};
+  var keys = [];
+  var meals = 0;
+  DAYS.forEach(function(day){
+    var d = week[day.k] || {};
+    ['lunch','dinner'].forEach(function(m){
+      var id = d[m];
+      if (!id || !byId[id]) return;
+      meals++;
+      ingOf(byId[id], edits).forEach(function(it){
+        if (!it.n || !it.q) return;
+        var key = it.n + '|' + it.u;
+        if (!map[key]) { map[key] = {n:it.n, u:it.u, a:it.a, q:0}; keys.push(key); }
+        map[key].q += it.q;
+      });
+    });
+  });
+  var rows = keys.map(function(k){ return map[k]; });
+  rows.sort(function(a, b){
+    var ai = AISLES.indexOf(a.a), bi = AISLES.indexOf(b.a);
+    if (ai < 0) ai = AISLES.length;
+    if (bi < 0) bi = AISLES.length;
+    if (ai !== bi) return ai - bi;
+    return a.n.localeCompare(b.n, 'ar');
+  });
+  return {rows: rows, meals: meals, dishes: meals};
+}
+// __PURE_END__
+
+// ===== الحالة =====
+var KEY = 'mealplan.v1';
+var S = load();
+
+function blankState(){
+  return {v:1, weekStart: startOfWeek(new Date()).toISOString().slice(0,10), week:{}, custom:[], edits:{}, checked:{}};
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return blankState();
+    var s = JSON.parse(raw);
+    if (!s || typeof s !== 'object') return blankState();
+    s.week = s.week || {}; s.custom = s.custom || []; s.edits = s.edits || {}; s.checked = s.checked || {};
+    if (!s.weekStart) s.weekStart = startOfWeek(new Date()).toISOString().slice(0,10);
+    return s;
+  }catch(e){ return blankState(); }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('مش قادر أحفظ على الجهاز'); }
+}
+function startOfWeek(d){
+  var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var diff = (x.getDay() + 1) % 7; // السبت أول الأسبوع
+  x.setDate(x.getDate() - diff);
+  return x;
+}
+function weekDates(){
+  var p = (S.weekStart || '').split('-');
+  var base = p.length === 3 ? new Date(+p[0], +p[1]-1, +p[2]) : startOfWeek(new Date());
+  var out = [];
+  for (var i = 0; i < 7; i++){
+    var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+    out.push(d);
+  }
+  return out;
+}
+
+// ===== عناصر =====
+var $ = function(id){ return document.getElementById(id); };
+var overlay = $('overlay'), sheetTitle = $('sheetTitle'), sheetBody = $('sheetBody');
+
+function toast(msg){
+  var t = $('toast'), tx = $('toastText');
+  tx.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.hidden = true; }, 1900);
+}
+
+// ===== الأسبوع =====
+function renderWeek(){
+  var dates = weekDates();
+  var months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var a = dates[0], b = dates[6];
+  $('weekRange').textContent = a.getDate() + ' ' + months[a.getMonth()] + ' — ' + b.getDate() + ' ' + months[b.getMonth()];
+  var filled = 0;
+  DAYS.forEach(function(d){
+    var day = S.week[d.k] || {};
+    if (day.lunch) filled++;
+    if (day.dinner) filled++;
+  });
+  $('weekHint').textContent = filled ? filled + ' وجبة مختارة' : 'لسه فاضي';
+
+  var host = $('days');
+  host.innerHTML = '';
+  DAYS.forEach(function(d, idx){
+    var date = dates[idx];
+    var day = S.week[d.k] || {};
+    var card = document.createElement('div');
+    card.className = 'card day';
+    var top = document.createElement('div');
+    top.className = 'day-top';
+    var nm = document.createElement('span');
+    nm.className = 'day-name'; nm.textContent = d.n;
+    var dt = document.createElement('span');
+    dt.className = 'day-date'; dt.textContent = date.getDate() + '/' + (date.getMonth() + 1);
+    top.appendChild(nm); top.appendChild(dt);
+    card.appendChild(top);
+    [['lunch','غدا'], ['dinner','عشا']].forEach(function(m){
+      var row = document.createElement('div');
+      row.className = 'meal';
+      var lbl = document.createElement('span');
+      lbl.className = 'meal-lbl'; lbl.textContent = m[1];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'slot' + (day[m[0]] ? ' filled' : '');
+      var dish = findDish(day[m[0]]);
+      if (dish){
+        btn.textContent = dish.n;
+      } else {
+        var plus = document.createElement('span');
+        plus.className = 'plus'; plus.textContent = '+';
+        btn.appendChild(plus);
+        btn.appendChild(document.createTextNode('اختار أكلة'));
+      }
+      btn.addEventListener('click', function(){ openPicker(d.k, m[0]); });
+      row.appendChild(lbl); row.appendChild(btn);
+      card.appendChild(row);
+    });
+    host.appendChild(card);
+  });
+}
+
+function findDish(id){
+  if (!id) return null;
+  var all = allDishes(S.custom);
+  for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+  return null;
+}
+
+// ===== اختيار أكلة =====
+function openPicker(dayKey, meal){
+  var day = DAYS.filter(function(d){ return d.k === dayKey; })[0];
+  var label = meal === 'lunch' ? 'غدا' : 'عشا';
+  openSheet('اختار ' + (label) + ' ' + (day ? day.n : ''), function(body){
+    var cur = (S.week[dayKey] || {})[meal];
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'pick clear';
+    clear.textContent = 'سيبها فاضية';
+    clear.addEventListener('click', function(){
+      if (!S.week[dayKey]) S.week[dayKey] = {};
+      delete S.week[dayKey][meal];
+      save(); closeSheet(); refreshAll();
+    });
+    body.appendChild(clear);
+
+    var search = document.createElement('input');
+    search.type = 'text'; search.className = 'search'; search.placeholder = 'دوّر على أكلة';
+    body.appendChild(search);
+
+    var list = document.createElement('div');
+    body.appendChild(list);
+
+    function draw(q){
+      list.innerHTML = '';
+      var all = allDishes(S.custom).slice().sort(function(a, b){ return a.n.localeCompare(b.n, 'ar'); });
+      all.filter(function(d){ return !q || d.n.indexOf(q) > -1; }).forEach(function(d){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'pick';
+        b.textContent = d.n + (cur === d.id ? '  ✓' : '');
+        b.addEventListener('click', function(){
+          if (!S.week[dayKey]) S.week[dayKey] = {};
+          S.week[dayKey][meal] = d.id;
+          save(); closeSheet(); refreshAll();
+        });
+        list.appendChild(b);
+      });
+      if (!list.children.length){
+        var e = document.createElement('div');
+        e.className = 'empty'; e.textContent = 'مفيش أكلة بالاسم ده. تقدر تضيفها من تحت.';
+        list.appendChild(e);
+      }
+    }
+    draw('');
+    search.addEventListener('input', function(){ draw(search.value.trim()); });
+  });
+}
+
+// ===== ليستة السوق =====
+function checkedKey(name, unit){ return S.weekStart + '|' + name + '|' + unit; }
+
+function renderList(){
+  var res = buildList(S.week, S.custom, S.edits);
+  var body = $('listBody');
+  body.innerHTML = '';
+  if (!res.rows.length){
+    $('listHint').textContent = '';
+    $('listCount').textContent = '';
+    var e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = 'لسه ما اخترتش أكلات. اختار أكلة لكل يوم، وبعدين دوس على «اعمل ليستة السوق».';
+    body.appendChild(e);
+    return;
+  }
+  var done = 0;
+  res.rows.forEach(function(r){ if (S.checked[checkedKey(r.n, r.u)]) done++; });
+  $('listCount').textContent = res.rows.length + ' صنف · ' + res.meals + ' وجبة';
+  $('listHint').textContent = done ? done + ' اتشطب' : '';
+
+  AISLES.concat(['غير مصنّف']).forEach(function(aisle){
+    var rows = res.rows.filter(function(r){ return (AISLES.indexOf(r.a) > -1 ? r.a : 'غير مصنّف') === aisle; });
+    if (!rows.length) return;
+    var sec = document.createElement('div');
+    sec.className = 'aisle';
+    var h = document.createElement('h3');
+    h.textContent = aisle;
+    sec.appendChild(h);
+    rows.forEach(function(r){
+      var key = checkedKey(r.n, r.u);
+      var row = document.createElement('div');
+      row.className = 'row' + (S.checked[key] ? ' done' : '');
+      var lab = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!S.checked[key];
+      cb.addEventListener('change', function(){
+        if (cb.checked) S.checked[key] = true; else delete S.checked[key];
+        save(); row.classList.toggle('done', cb.checked);
+        var d2 = 0; res.rows.forEach(function(x){ if (S.checked[checkedKey(x.n, x.u)]) d2++; });
+        $('listHint').textContent = d2 ? d2 + ' اتشطب' : '';
+      });
+      var nm = document.createElement('span');
+      nm.className = 'nm'; nm.textContent = r.n;
+      var q = document.createElement('span');
+      q.className = 'qty'; q.textContent = fmtQty(r.q, r.u);
+      lab.appendChild(cb); lab.appendChild(nm); lab.appendChild(q);
+      row.appendChild(lab);
+      sec.appendChild(row);
+    });
+    body.appendChild(sec);
+  });
+}
+
+function listAsText(){
+  var res = buildList(S.week, S.custom, S.edits);
+  var lines = ['ليستة السوق'];
+  AISLES.forEach(function(aisle){
+    var rows = res.rows.filter(function(r){ return r.a === aisle; });
+    if (!rows.length) return;
+    lines.push('');
+    lines.push('— ' + aisle);
+    rows.forEach(function(r){ lines.push('• ' + r.n + ': ' + fmtQty(r.q, r.u)); });
+  });
+  return lines.join('\n');
+}
+
+// ===== الأكلات =====
+function renderDishes(){
+  var host = $('dishList');
+  host.innerHTML = '';
+  var all = allDishes(S.custom).slice().sort(function(a, b){ return a.n.localeCompare(b.n, 'ar'); });
+  all.forEach(function(d){
+    var item = document.createElement('div');
+    item.className = 'dishitem';
+    var nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = d.n;
+    var sub = document.createElement('span');
+    sub.className = 'sub';
+    sub.textContent = (d.i || []).length + ' مكوّن';
+    nm.appendChild(sub);
+    var isCustom = !DISHES.some(function(x){ return x.id === d.id; });
+    if (isCustom){
+      var tag = document.createElement('span');
+      tag.className = 'tag'; tag.textContent = 'بتاعتي';
+      nm.appendChild(document.createTextNode(' '));
+      nm.appendChild(tag);
+    }
+    var edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'mini';
+    edit.textContent = 'الكميات';
+    edit.addEventListener('click', function(){ openQtyEditor(d.id); });
+    item.appendChild(nm); item.appendChild(edit);
+    host.appendChild(item);
+  });
+}
+
+var UNITS = ['حبة','كيلو','جرام','حزمة','رأس','كوب','ملعقة كبيرة','ملعقة صغيرة','لتر','علبة','بيضة','فرخة','مكعب','ورقة'];
+
+function openQtyEditor(id){
+  var dish = findDish(id);
+  if (!dish) return;
+  var isCustom = !DISHES.some(function(x){ return x.id === id; });
+  openSheet('كميات ' + dish.n, function(body){
+    var note = document.createElement('p');
+    note.className = 'note';
+    note.textContent = 'الكميات دي لأسرة من ٤ أفراد. عدّلها زي ما تحب.';
+    body.appendChild(note);
+
+    var inputs = [];
+    ingOf(dish, S.edits).forEach(function(it){
+      var row = document.createElement('div');
+      row.className = 'irow';
+      var nm = document.createElement('input');
+      nm.type = 'text'; nm.value = it.n; nm.readOnly = true;
+      var q = document.createElement('input');
+      q.type = 'number'; q.min = '0'; q.step = '0.25'; q.value = String(it.q);
+      q.inputMode = 'decimal';
+      var u = document.createElement('input');
+      u.type = 'text'; u.value = it.u; u.readOnly = true;
+      row.appendChild(nm); row.appendChild(q); row.appendChild(u);
+      body.appendChild(row);
+      inputs.push({n: it.n, q: q});
+    });
+
+    var save1 = document.createElement('button');
+    save1.type = 'button'; save1.className = 'big'; save1.style.marginTop = '10px';
+    save1.textContent = 'احفظ';
+    save1.addEventListener('click', function(){
+      if (!S.edits[id]) S.edits[id] = {};
+      inputs.forEach(function(x){
+        var v = parseFloat(x.q.value);
+        if (!isFinite(v) || v < 0) return;
+        if (isCustom){
+          dish.i.forEach(function(r){ if (r[0] === x.n) r[1] = v; });
+        } else {
+          S.edits[id][x.n] = v;
+        }
+      });
+      save(); closeSheet(); refreshAll(); toast('اتحفظ');
+    });
+    body.appendChild(save1);
+
+    if (isCustom){
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'mini'; del.style.marginTop = '10px'; del.style.color = '#b23b2e';
+      del.textContent = 'امسح الأكلة';
+      del.addEventListener('click', function(){
+        S.custom = S.custom.filter(function(d){ return d.id !== id; });
+        Object.keys(S.week).forEach(function(k){
+          ['lunch','dinner'].forEach(function(m){ if (S.week[k][m] === id) delete S.week[k][m]; });
+        });
+        save(); closeSheet(); refreshAll(); toast('اتمسحت');
+      });
+      body.appendChild(del);
+    }
+  });
+}
+
+function openAddDish(){
+  openSheet('أكلة من عندي', function(body){
+    var f1 = document.createElement('div');
+    f1.className = 'field';
+    var l1 = document.createElement('label'); l1.textContent = 'اسم الأكلة';
+    var nameIn = document.createElement('input');
+    nameIn.type = 'text'; nameIn.placeholder = 'مثال: كوسة بالبشاميل';
+    f1.appendChild(l1); f1.appendChild(nameIn);
+    body.appendChild(f1);
+
+    var l2 = document.createElement('label');
+    l2.textContent = 'المكوّنات';
+    l2.style.fontSize = '13px'; l2.style.color = 'var(--muted)';
+    body.appendChild(l2);
+
+    var rowsHost = document.createElement('div');
+    body.appendChild(rowsHost);
+    var rows = [];
+
+    function addRow(n, q, u, a){
+      var row = document.createElement('div');
+      row.className = 'irow';
+      var ni = document.createElement('input');
+      ni.type = 'text'; ni.placeholder = 'المكوّن'; ni.value = n || '';
+      var qi = document.createElement('input');
+      qi.type = 'number'; qi.min = '0'; qi.step = '0.25'; qi.value = q != null ? String(q) : '1'; qi.inputMode = 'decimal';
+      var us = document.createElement('select');
+      UNITS.forEach(function(x){
+        var o = document.createElement('option'); o.value = x; o.textContent = x;
+        if (x === (u || 'حبة')) o.selected = true;
+        us.appendChild(o);
+      });
+      var as = document.createElement('select');
+      AISLES.forEach(function(x){
+        var o = document.createElement('option'); o.value = x; o.textContent = x;
+        if (x === (a || 'بقالة')) o.selected = true;
+        as.appendChild(o);
+      });
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'del'; del.textContent = '×';
+      row.appendChild(ni); row.appendChild(qi); row.appendChild(us); row.appendChild(as); row.appendChild(del);
+      rowsHost.appendChild(row);
+      var rec = {el: row, ni: ni, qi: qi, us: us, as: as};
+      rows.push(rec);
+      del.addEventListener('click', function(){
+        rowsHost.removeChild(row);
+        rows = rows.filter(function(r){ return r !== rec; });
+      });
+    }
+    addRow('', 1, 'حبة', 'خضار وفاكهة');
+    addRow('', 1, 'حبة', 'خضار وفاكهة');
+
+    var more = document.createElement('button');
+    more.type = 'button'; more.className = 'mini'; more.style.marginBottom = '10px';
+    more.textContent = '+ مكوّن كمان';
+    more.addEventListener('click', function(){ addRow('', 1, 'حبة', 'خضار وفاكهة'); });
+    body.appendChild(more);
+
+    var saveBtn = document.createElement('button');
+    saveBtn.type = 'button'; saveBtn.className = 'big';
+    saveBtn.textContent = 'احفظ الأكلة';
+    saveBtn.addEventListener('click', function(){
+      var nm = nameIn.value.trim();
+      if (!nm){ toast('اكتب اسم الأكلة'); nameIn.focus(); return; }
+      var items = [];
+      rows.forEach(function(r){
+        var n = r.ni.value.trim();
+        var q = parseFloat(r.qi.value);
+        if (!n || !isFinite(q) || q <= 0) return;
+        items.push([n, q, r.us.value, r.as.value]);
+      });
+      if (!items.length){ toast('اكتب مكوّن واحد على الأقل'); return; }
+      var id = 'c' + Date.now();
+      S.custom.push({id: id, n: nm, i: items, custom: true});
+      save(); closeSheet(); refreshAll(); toast('اتضافت');
+    });
+    body.appendChild(saveBtn);
+  });
+}
+
+// ===== شيت =====
+function openSheet(title, fill){
+  sheetTitle.textContent = title;
+  sheetBody.innerHTML = '';
+  fill(sheetBody);
+  overlay.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(){
+  overlay.hidden = true;
+  document.body.style.overflow = '';
+}
+$('sheetClose').addEventListener('click', closeSheet);
+overlay.addEventListener('click', function(e){ if (e.target === overlay) closeSheet(); });
+
+// ===== حفظ ونقل =====
+function exportData(){
+  var blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'khetet-el-wagabat.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast('النسخة نزلت');
+}
+function importData(file){
+  var fr = new FileReader();
+  fr.onload = function(){
+    try{
+      var s = JSON.parse(String(fr.result));
+      if (!s || typeof s !== 'object' || (!s.week && !s.custom)) throw new Error('bad');
+      S = {v:1, weekStart: s.weekStart || blankState().weekStart, week: s.week || {}, custom: s.custom || [], edits: s.edits || {}, checked: s.checked || {}};
+      save(); refreshAll(); toast('اترجعت');
+    }catch(e){ toast('الملف مش مفهوم'); }
+  };
+  fr.readAsText(file);
+}
+
+// ===== ربط =====
+function refreshAll(){
+  renderWeek();
+  renderDishes();
+  if (!$('listSec').hidden) renderList();
+}
+
+$('buildBtn').addEventListener('click', function(){
+  var res = buildList(S.week, S.custom, S.edits);
+  $('listSec').hidden = false;
+  renderList();
+  $('listSec').scrollIntoView({behavior:'smooth', block:'start'});
+  if (!res.rows.length) toast('اختار أكلة الأول');
+});
+$('copyBtn').addEventListener('click', function(){
+  var txt = listAsText();
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast('اتنسخت'); }, function(){ toast('مقدرتش أنسخ'); });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('اتنسخت'); }catch(e){ toast('مقدرتش أنسخ'); }
+    ta.remove();
+  }
+});
+$('addDishBtn').addEventListener('click', openAddDish);
+$('newWeekBtn').addEventListener('click', function(){
+  if (!confirm('تبدأ أسبوع جديد؟ الأكلات المختارة والشطب هيتشالوا، والأكلات اللي ضفتها هتفضل.')) return;
+  S.week = {}; S.checked = {};
+  S.weekStart = startOfWeek(new Date()).toISOString().slice(0,10);
+  save(); refreshAll();
+  if (!$('listSec').hidden) renderList();
+});
+$('exportBtn').addEventListener('click', exportData);
+$('importBtn').addEventListener('click', function(){ $('importFile').click(); });
+$('importFile').addEventListener('change', function(e){
+  if (e.target.files && e.target.files[0]) importData(e.target.files[0]);
+  e.target.value = '';
+});
+
+refreshAll();
+</script>
+</body>
+</html>
