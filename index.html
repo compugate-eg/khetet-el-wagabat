@@ -128,10 +128,10 @@ details.settings .in{padding:0 14px 14px}
 }
 .stepper button:active{background:var(--soft)}
 .stepper output{min-width:26px; text-align:center; font-weight:700; font-size:18px; font-variant-numeric:tabular-nums}
-.hnote{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding-top:8px; border-top:1px solid #f1eee6}
-.hnote span{font-size:13px; color:var(--muted)}
-.hnote label{font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px}
-.hnote select{width:auto; min-height:36px; font-size:14px; padding:4px 8px; border-radius:10px}
+.hnote{display:flex; flex-direction:column; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid #f1eee6}
+.hnote span{font-size:13px; color:var(--muted); line-height:1.45}
+.hnote label{font-size:13px; color:var(--muted); display:flex; align-items:center; justify-content:space-between; gap:8px; white-space:nowrap}
+.hnote select{width:auto; min-height:40px; font-size:14px; padding:4px 10px; border-radius:10px}
 [hidden]{display:none !important}
 </style>
 </head>
@@ -861,7 +861,7 @@ function renderHouse(){
   $('childVal').textContent = hs.children;
   $('factorSel').value = String(hs.childFactor);
   var p = portionsOf(hs);
-  $('houseNote').textContent = 'الكميات محسوبة لـ' + hs.adults + ' كبار و' + hs.children + ' أطفال (' + fmtNum(p) + ' حصة)';
+  $('houseNote').textContent = 'الكميات محسوبة لـ' + hs.adults + ' كبار و' + hs.children + ' أطفال · ' + fmtNum(p) + ' حصة';
 }
 function bumpHouse(key, delta){
   var hs = S.house = S.house || blankHouse();
