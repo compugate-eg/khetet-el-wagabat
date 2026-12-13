@@ -117,6 +117,21 @@ details.settings .in{padding:0 14px 14px}
   position:fixed; inset-inline:0; bottom:90px; display:flex; justify-content:center; pointer-events:none; z-index:60;
 }
 .toast span{background:#2b2420; color:#fff; padding:10px 18px; border-radius:999px; font-size:15px; box-shadow:0 8px 20px rgba(43,36,32,.25)}
+.house{padding:12px 14px 10px}
+.hrow{display:flex; gap:10px}
+.hitem{flex:1; display:flex; align-items:center; justify-content:space-between; gap:8px}
+.hlbl{font-size:15px; color:var(--muted)}
+.stepper{display:flex; align-items:center; gap:6px}
+.stepper button{
+  width:44px; height:44px; border-radius:12px; border:1px solid var(--line2); background:#fff;
+  color:var(--ink); font-size:22px; line-height:1; font-family:inherit; padding:0;
+}
+.stepper button:active{background:var(--soft)}
+.stepper output{min-width:26px; text-align:center; font-weight:700; font-size:18px; font-variant-numeric:tabular-nums}
+.hnote{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding-top:8px; border-top:1px solid #f1eee6}
+.hnote span{font-size:13px; color:var(--muted)}
+.hnote label{font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px}
+.hnote select{width:auto; min-height:36px; font-size:14px; padding:4px 8px; border-radius:10px}
 [hidden]{display:none !important}
 </style>
 </head>
@@ -127,6 +142,40 @@ details.settings .in{padding:0 14px 14px}
 </header>
 
 <main>
+  <section class="sec" id="houseSec" style="margin-top:12px">
+    <div class="card house">
+      <div class="hrow">
+        <div class="hitem">
+          <span class="hlbl">كبار</span>
+          <div class="stepper">
+            <button type="button" id="adultMinus" aria-label="أقل كبار">−</button>
+            <output id="adultVal">2</output>
+            <button type="button" id="adultPlus" aria-label="أكتر كبار">+</button>
+          </div>
+        </div>
+        <div class="hitem">
+          <span class="hlbl">أطفال</span>
+          <div class="stepper">
+            <button type="button" id="childMinus" aria-label="أقل أطفال">−</button>
+            <output id="childVal">2</output>
+            <button type="button" id="childPlus" aria-label="أكتر أطفال">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="hnote">
+        <span id="houseNote"></span>
+        <label>حصة الطفل
+          <select id="factorSel">
+            <option value="0.5">½</option>
+            <option value="0.6" selected>0.6</option>
+            <option value="0.75">¾</option>
+            <option value="1">1</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </section>
+
   <section class="sec" id="weekSec">
     <div class="sec-head">
       <h2>الأسبوع</h2>
@@ -336,8 +385,30 @@ function allDishes(custom){
   return DISHES.concat(custom || []);
 }
 
+// البيت: الطفل = جزء من حصة الكبير
+function portionsOf(house){
+  var h = house || {};
+  var a = Math.max(0, +h.adults || 0);
+  var c = Math.max(0, +h.children || 0);
+  var f = isFinite(+h.childFactor) ? +h.childFactor : 0.6;
+  var p = a + c * f;
+  return p > 0 ? Math.round(p * 100) / 100 : 1;
+}
+
+// الوصفات مكتوبة لـ٤ حصص كبار
+var REF_PORTIONS = 4;
+
+// تقريب الكمية لرقم يتشرى بيه فعلاً
+function roundQty(q, unit){
+  var counts = ['حبة', 'حزمة', 'رأس', 'بيضة', 'فرخة', 'علبة', 'مكعب', 'ورقة'];
+  if (counts.indexOf(unit) > -1) return Math.ceil(q - 1e-9);
+  if (unit === 'جرام') return Math.max(10, Math.round(q / 10) * 10);
+  if (unit === 'ملعقة صغيرة' || unit === 'ملعقة كبيرة') return Math.round(q * 2) / 2;
+  return Math.round(q * 20) / 20;
+}
+
 // يجمع كل مكوّنات الأسبوع في صف واحد لكل صنف
-function buildList(week, custom, edits){
+function buildList(week, custom, edits, house){
   var dishes = allDishes(custom);
   var byId = {};
   dishes.forEach(function(d){ byId[d.id] = d; });
@@ -359,6 +430,12 @@ function buildList(week, custom, edits){
     });
   });
   var rows = keys.map(function(k){ return map[k]; });
+  var portions = portionsOf(house);
+  var scale = portions / REF_PORTIONS;
+  rows.forEach(function(r){
+    r.raw = r.q;
+    r.q = roundQty(r.q * scale, r.u);
+  });
   rows.sort(function(a, b){
     var ai = AISLES.indexOf(a.a), bi = AISLES.indexOf(b.a);
     if (ai < 0) ai = AISLES.length;
@@ -366,7 +443,7 @@ function buildList(week, custom, edits){
     if (ai !== bi) return ai - bi;
     return a.n.localeCompare(b.n, 'ar');
   });
-  return {rows: rows, meals: meals, dishes: meals};
+  return {rows: rows, meals: meals, dishes: meals, scale: scale, portions: portions};
 }
 // __PURE_END__
 
@@ -376,8 +453,9 @@ var S = load();
 
 function pad2(n){ return (n < 10 ? '0' : '') + n; }
 function isoLocal(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function blankHouse(){ return {adults:2, children:2, childFactor:0.6}; }
 function blankState(){
-  return {v:1, weekStart: isoLocal(startOfWeek(new Date())), week:{}, custom:[], edits:{}, checked:{}};
+  return {v:1, weekStart: isoLocal(startOfWeek(new Date())), week:{}, custom:[], edits:{}, checked:{}, house: blankHouse()};
 }
 function load(){
   try{
@@ -386,6 +464,11 @@ function load(){
     var s = JSON.parse(raw);
     if (!s || typeof s !== 'object') return blankState();
     s.week = s.week || {}; s.custom = s.custom || []; s.edits = s.edits || {}; s.checked = s.checked || {};
+    var bh = blankHouse();
+    s.house = s.house || {};
+    s.house.adults = isFinite(+s.house.adults) ? Math.max(0, Math.round(+s.house.adults)) : bh.adults;
+    s.house.children = isFinite(+s.house.children) ? Math.max(0, Math.round(+s.house.children)) : bh.children;
+    s.house.childFactor = isFinite(+s.house.childFactor) ? Math.min(1, Math.max(0.2, +s.house.childFactor)) : bh.childFactor;
     if (!s.weekStart) s.weekStart = isoLocal(startOfWeek(new Date()));
     return s;
   }catch(e){ return blankState(); }
@@ -535,7 +618,7 @@ function openPicker(dayKey, meal){
 function checkedKey(name, unit){ return S.weekStart + '|' + name + '|' + unit; }
 
 function renderList(){
-  var res = buildList(S.week, S.custom, S.edits);
+  var res = buildList(S.week, S.custom, S.edits, S.house);
   var body = $('listBody');
   body.innerHTML = '';
   if (!res.rows.length){
@@ -586,7 +669,7 @@ function renderList(){
 }
 
 function listAsText(){
-  var res = buildList(S.week, S.custom, S.edits);
+  var res = buildList(S.week, S.custom, S.edits, S.house);
   var lines = ['ليستة السوق'];
   AISLES.forEach(function(aisle){
     var rows = res.rows.filter(function(r){ return r.a === aisle; });
@@ -638,7 +721,7 @@ function openQtyEditor(id){
   openSheet('كميات ' + dish.n, function(body){
     var note = document.createElement('p');
     note.className = 'note';
-    note.textContent = 'الكميات دي لأسرة من ٤ أفراد. عدّلها زي ما تحب.';
+    note.textContent = 'دي كميات الأكلة الأساسية (٤ حصص كبار)، والليستة بتتحسب على عدد أهل البيت. عدّلها زي ما تحب.';
     body.appendChild(note);
 
     var inputs = [];
@@ -771,6 +854,25 @@ function openAddDish(){
   });
 }
 
+// ===== أهل البيت =====
+function renderHouse(){
+  var hs = S.house || blankHouse();
+  $('adultVal').textContent = hs.adults;
+  $('childVal').textContent = hs.children;
+  $('factorSel').value = String(hs.childFactor);
+  var p = portionsOf(hs);
+  $('houseNote').textContent = 'الكميات محسوبة لـ' + hs.adults + ' كبار و' + hs.children + ' أطفال (' + fmtNum(p) + ' حصة)';
+}
+function bumpHouse(key, delta){
+  var hs = S.house = S.house || blankHouse();
+  var v = Math.round((+hs[key] || 0) + delta);
+  if (v < 0) v = 0;
+  if (v > 20) v = 20;
+  hs[key] = v;
+  save(); renderHouse();
+  if (!$('listSec').hidden) renderList();
+}
+
 // ===== شيت =====
 function openSheet(title, fill){
   sheetTitle.textContent = title;
@@ -802,7 +904,7 @@ function importData(file){
     try{
       var s = JSON.parse(String(fr.result));
       if (!s || typeof s !== 'object' || (!s.week && !s.custom)) throw new Error('bad');
-      S = {v:1, weekStart: s.weekStart || blankState().weekStart, week: s.week || {}, custom: s.custom || [], edits: s.edits || {}, checked: s.checked || {}};
+      S = {v:1, weekStart: s.weekStart || blankState().weekStart, week: s.week || {}, custom: s.custom || [], edits: s.edits || {}, checked: s.checked || {}, house: s.house || blankHouse()};
       save(); refreshAll(); toast('اترجعت');
     }catch(e){ toast('الملف مش مفهوم'); }
   };
@@ -811,13 +913,14 @@ function importData(file){
 
 // ===== ربط =====
 function refreshAll(){
+  renderHouse();
   renderWeek();
   renderDishes();
   if (!$('listSec').hidden) renderList();
 }
 
 $('buildBtn').addEventListener('click', function(){
-  var res = buildList(S.week, S.custom, S.edits);
+  var res = buildList(S.week, S.custom, S.edits, S.house);
   $('listSec').hidden = false;
   renderList();
   $('listSec').scrollIntoView({behavior:'smooth', block:'start'});
@@ -835,6 +938,16 @@ $('copyBtn').addEventListener('click', function(){
   }
 });
 $('addDishBtn').addEventListener('click', openAddDish);
+$('adultPlus').addEventListener('click', function(){ bumpHouse('adults', 1); });
+$('adultMinus').addEventListener('click', function(){ bumpHouse('adults', -1); });
+$('childPlus').addEventListener('click', function(){ bumpHouse('children', 1); });
+$('childMinus').addEventListener('click', function(){ bumpHouse('children', -1); });
+$('factorSel').addEventListener('change', function(e){
+  S.house = S.house || blankHouse();
+  S.house.childFactor = parseFloat(e.target.value) || 0.6;
+  save(); renderHouse();
+  if (!$('listSec').hidden) renderList();
+});
 $('newWeekBtn').addEventListener('click', function(){
   if (!confirm('تبدأ أسبوع جديد؟ الأكلات المختارة والشطب هيتشالوا، والأكلات اللي ضفتها هتفضل.')) return;
   S.week = {}; S.checked = {};
