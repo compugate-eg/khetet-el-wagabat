@@ -374,8 +374,10 @@ function buildList(week, custom, edits){
 var KEY = 'mealplan.v1';
 var S = load();
 
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function isoLocal(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function blankState(){
-  return {v:1, weekStart: startOfWeek(new Date()).toISOString().slice(0,10), week:{}, custom:[], edits:{}, checked:{}};
+  return {v:1, weekStart: isoLocal(startOfWeek(new Date())), week:{}, custom:[], edits:{}, checked:{}};
 }
 function load(){
   try{
@@ -384,7 +386,7 @@ function load(){
     var s = JSON.parse(raw);
     if (!s || typeof s !== 'object') return blankState();
     s.week = s.week || {}; s.custom = s.custom || []; s.edits = s.edits || {}; s.checked = s.checked || {};
-    if (!s.weekStart) s.weekStart = startOfWeek(new Date()).toISOString().slice(0,10);
+    if (!s.weekStart) s.weekStart = isoLocal(startOfWeek(new Date()));
     return s;
   }catch(e){ return blankState(); }
 }
@@ -836,7 +838,7 @@ $('addDishBtn').addEventListener('click', openAddDish);
 $('newWeekBtn').addEventListener('click', function(){
   if (!confirm('تبدأ أسبوع جديد؟ الأكلات المختارة والشطب هيتشالوا، والأكلات اللي ضفتها هتفضل.')) return;
   S.week = {}; S.checked = {};
-  S.weekStart = startOfWeek(new Date()).toISOString().slice(0,10);
+  S.weekStart = isoLocal(startOfWeek(new Date()));
   save(); refreshAll();
   if (!$('listSec').hidden) renderList();
 });
